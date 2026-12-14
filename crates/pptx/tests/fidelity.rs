@@ -21,7 +21,7 @@ impl Pkg {
                 let mut f = z.by_index(i).expect("entry");
                 let mut d = vec![];
                 f.read_to_end(&mut d).expect("read");
-                (f.name().to_string(), d)
+                (f.name().expect("entry name").to_string(), d)
             })
             .collect())
     }
