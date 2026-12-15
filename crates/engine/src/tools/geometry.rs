@@ -132,8 +132,8 @@ impl Session {
     }
 
     /// Smart guides: snap `r` edges/centres to the slide and other shapes. Returns the offset to
-    /// apply and the guides to draw.
-    pub(super) fn snap_rect(&self, r: Rect, exclude: &[ShapeId], tol: f64, enabled: bool) -> (Vec2, Vec<Guide>) {
+    /// apply and the guides to draw. Public for frontends that run a drag themselves.
+    pub fn snap_rect(&self, r: Rect, exclude: &[ShapeId], tol: f64, enabled: bool) -> (Vec2, Vec<Guide>) {
         self.snap_edges(r, exclude, tol, enabled, [true; 3], [true; 3])
     }
 
@@ -229,7 +229,8 @@ impl Session {
     }
 
     /// Snap the edges that resize handle `handle` drags in the resized box `x` to the smart guides.
-    pub(super) fn snap_resize(&mut self, x: Xfrm, handle: u8, exclude: &[ShapeId], tol: f64) -> Xfrm {
+    /// Public for frontends that run a resize themselves.
+    pub fn snap_resize(&mut self, x: Xfrm, handle: u8, exclude: &[ShapeId], tol: f64) -> Xfrm {
         if x.rot != 0.0 {
             self.tool.guides.clear();
             return x;
