@@ -7624,3 +7624,26 @@ fn shape_adjust_and_quick_style_reject_invalid_index() {
     assert_eq!(s.doc().unwrap().shape(id).unwrap().style, before.style);
     s.execute("shape.adjust", &json!({"value": 0.4})).unwrap();
 }
+
+#[test]
+fn typed_characters_are_one_undo_step() {
+    let mut s = session();
+    let r = s.execute("shape.insert", &json!({"preset": "rect", "rect": [100, 100, 200, 100], "text": "Hi"})).unwrap();
+    let id = r["id"].as_u64().unwrap();
+    s.execute("text.edit", &json!({"id": id})).unwrap();
+    let steps = s.doc().unwrap().history.undo.len();
+    for c in [" ", "t", "h", "e", "r", "e"] {
+        s.execute("text.insert", &json!({"text": c})).unwrap();
+    }
+    assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1);
+    // Moving the caret ends the step: the next characters are another.
+    s.execute("text.move", &json!({"to": "start"})).unwrap();
+    s.execute("text.insert", &json!({"text": "O"})).unwrap();
+    s.execute("text.insert", &json!({"text": "h"})).unwrap();
+    assert_eq!(s.doc().unwrap().history.undo.len(), steps + 2);
+    assert_eq!(s.execute("text.get", &json!({"id": id})).unwrap()["text"], "OhHi there");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.execute("text.get", &json!({"id": id})).unwrap()["text"], "Hi there");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.execute("text.get", &json!({"id": id})).unwrap()["text"], "Hi");
+}
