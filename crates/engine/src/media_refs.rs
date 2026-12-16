@@ -28,6 +28,9 @@ macro_rules! walkers {
 
         pub fn picture(p: &$($m)? PictureFill, f: &mut F) {
             f(&$($m)? p.media);
+            if let Some(svg) = &$($m)? p.svg {
+                f(svg);
+            }
             if let Some(a) = &$($m)? p.artistic {
                 f(&$($m)? a.original);
             }

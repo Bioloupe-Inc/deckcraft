@@ -166,7 +166,12 @@ impl Default for PictureMode {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct PictureFill {
+    /// The picture's image. A picture saved as a vector alone holds the SVG here.
     pub media: MediaId,
+    /// The picture's vector (`asvg:svgBlip`): Office stores an SVG picture as the SVG beside a
+    /// raster rendition for readers without SVG support. Kept through open and save.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub svg: Option<MediaId>,
     /// Source crop as fractions of the image (left, top, right, bottom); negative values pad.
     pub crop: [f64; 4],
     pub mode: PictureMode,

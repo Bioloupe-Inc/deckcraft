@@ -33,3 +33,4 @@ mod trigger_steps;
 
 mod picture_backing;
 mod slide_ids;
+mod svg_pictures;

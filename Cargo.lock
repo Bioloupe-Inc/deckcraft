@@ -1977,6 +1977,7 @@ dependencies = [
  "image",
  "kurbo",
  "log",
+ "resvg",
  "skrifa 0.47.0",
  "vello_common",
  "vello_cpu",

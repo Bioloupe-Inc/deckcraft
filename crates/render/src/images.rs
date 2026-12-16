@@ -118,13 +118,13 @@ fn duotone_rgb(a: &PictureAdjust) -> Option<(deckcraft_color::Rgba, deckcraft_co
     Some((rgb(d, deckcraft_color::Rgba::BLACK), rgb(l, deckcraft_color::Rgba::WHITE)))
 }
 
-/// Decode encoded bytes (PNG, JPEG, GIF, WebP, BMP, TIFF; WMF and EMF drawn at
+/// Decode encoded bytes (PNG, JPEG, GIF, WebP, BMP, TIFF; WMF, EMF and SVG drawn at
 /// [`crate::metafile::DEFAULT_SIDE`]) to straight RGBA.
 pub fn decode(bytes: &[u8]) -> Option<image::RgbaImage> {
     decode_at(bytes, crate::metafile::DEFAULT_SIDE)
 }
 
-/// [`decode`], with a metafile drawn with its longer side `side` px.
+/// [`decode`], with a metafile or an SVG drawn with its longer side `side` px.
 fn decode_at(bytes: &[u8], side: u32) -> Option<image::RgbaImage> {
     if bytes.len() > 512 << 20 {
         return None;
@@ -132,7 +132,58 @@ fn decode_at(bytes: &[u8], side: u32) -> Option<image::RgbaImage> {
     if crate::metafile::is_metafile(bytes) {
         return crate::metafile::rasterize(bytes, side);
     }
+    if is_svg(bytes) {
+        return rasterize_svg(bytes, side);
+    }
     decode_raster(bytes, MAX_RGBA)
+}
+
+/// Longest side an SVG picture is drawn at.
+const SVG_MAX_SIDE: u32 = 4096;
+/// Largest SVG read (bytes).
+const SVG_MAX_BYTES: usize = 64 << 20;
+/// Longer side of the PNG saved beside an SVG picture for readers without SVG support.
+const SVG_FALLBACK_SIDE: u32 = 1024;
+
+/// Whether the bytes look like an SVG document: an `<svg` tag near the start.
+pub fn is_svg(bytes: &[u8]) -> bool {
+    bytes.windows(4).take(4096).any(|w| w == b"<svg")
+}
+
+/// Draw SVG bytes to straight RGBA with the longer side `side` px (at most [`SVG_MAX_SIDE`]);
+/// `None` for bytes that aren't a readable SVG. Text in the SVG isn't drawn (it is given no fonts).
+pub fn rasterize_svg(bytes: &[u8], side: u32) -> Option<image::RgbaImage> {
+    use resvg::{tiny_skia, usvg};
+    if bytes.len() > SVG_MAX_BYTES || !is_svg(bytes) {
+        return None;
+    }
+    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default()).ok()?;
+    let (w, h) = (tree.size().width(), tree.size().height());
+    if !(w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0) {
+        return None;
+    }
+    let k = side.clamp(1, SVG_MAX_SIDE) as f32 / w.max(h);
+    let (pw, ph) = (((w * k).round() as u32).max(1), ((h * k).round() as u32).max(1));
+    let mut pm = tiny_skia::Pixmap::new(pw, ph)?;
+    resvg::render(&tree, tiny_skia::Transform::from_scale(pw as f32 / w, ph as f32 / h), &mut pm.as_mut());
+    let data: Vec<u8> = pm
+        .pixels()
+        .iter()
+        .flat_map(|p| {
+            let c = p.demultiply();
+            [c.red(), c.green(), c.blue(), c.alpha()]
+        })
+        .collect();
+    image::RgbaImage::from_raw(pw, ph, data)
+}
+
+/// The PNG saved beside an SVG picture (`a:blip/@r:embed`, the vector in `asvg:svgBlip`), as
+/// PowerPoint saves one, so a reader without SVG support still shows the picture.
+pub fn svg_fallback_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    let img = rasterize_svg(bytes, SVG_FALLBACK_SIDE)?;
+    let mut png = Vec::new();
+    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+    Some(png)
 }
 
 impl Cache {

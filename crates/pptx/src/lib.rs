@@ -864,6 +864,16 @@ pub fn export_as(p: &Presentation, ext: &str) -> Result<Vec<u8>, PptxError> {
     patch_exported_slides(p, bytes)
 }
 
+/// [`export_as`], with `svg_png` drawing an SVG picture's bytes into the PNG that is saved beside
+/// it (`a:blip/@r:embed`, the vector in `asvg:svgBlip`), as PowerPoint saves one. This crate has
+/// no renderer, so the caller brings it.
+pub fn export_as_with(p: &Presentation, ext: &str, svg_png: &dyn Fn(&[u8]) -> Option<Vec<u8>>) -> Result<Vec<u8>, PptxError> {
+    check_table_caps(p)?;
+    let ext = ext.trim_start_matches('.').to_ascii_lowercase();
+    let bytes = craft_pptx::export_as_with(&convert::pres_to_craft(p), &DeckDefaults, &ext, &|m: &craft_pptx::MediaItem| svg_png(&m.data))?;
+    patch_exported_slides(p, bytes)
+}
+
 #[cfg(test)]
 mod import_theme_tests {
     use std::io::{Read, Write};

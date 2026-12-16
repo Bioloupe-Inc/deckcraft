@@ -61,6 +61,9 @@ harfrust = "0.13"
 vello_cpu = "0.2"
 vello_common = { version = "0.2", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp"] }
+# SVG pictures: drawn, and given the PNG fallback PowerPoint saves beside one. No text, system
+# fonts or embedded rasters.
+resvg = { version = "0.48", default-features = false }
 # Base64 for command payloads (engine); base64_compat keeps the legacy lenient decoder. Same rev as craft-deckcraft-format.
 craft-mime = { git = "https://github.com/Bioloupe-Inc/craft-libs", rev = "e6f78c6d6a5fc174e3f5bd845107e0221bbd6908", version = "=0.1.0" }
 # craft-media, craft-audio and craft-video share types and stay on one rev.

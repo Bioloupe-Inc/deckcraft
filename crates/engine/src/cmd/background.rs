@@ -175,6 +175,8 @@ fn remove_background(s: &mut Session, p: &Value) -> Result<Value> {
                 && let ShapeKind::Picture { fill } = &mut sh.kind
             {
                 fill.media = media;
+                // The vector still shows the background.
+                fill.svg = None;
             }
         }
         Ok(())
