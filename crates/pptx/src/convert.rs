@@ -1960,6 +1960,7 @@ fn comment_from(c: craft_pptx::Comment) -> deckcraft_model::Comment {
 fn slide_to(s: &deckcraft_model::Slide) -> craft_pptx::Slide {
     craft_pptx::Slide {
         id: slide_id_to(s.id),
+        file_id: s.file_id,
         layout: layout_id_to(s.layout),
         name: s.name.clone(),
         shapes: s.shapes.iter().map(shape_to).collect(),
@@ -1980,6 +1981,7 @@ fn slide_to(s: &deckcraft_model::Slide) -> craft_pptx::Slide {
 fn slide_from(s: craft_pptx::Slide) -> deckcraft_model::Slide {
     deckcraft_model::Slide {
         id: slide_id_from(s.id),
+        file_id: s.file_id,
         layout: layout_id_from(s.layout),
         name: s.name,
         shapes: s.shapes.into_iter().map(shape_from).collect(),

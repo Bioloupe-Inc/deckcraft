@@ -486,6 +486,9 @@ pub fn adopt(doc: &mut Presentation, rev: &Presentation, slide: &Slide, replacin
             }
         }
     }
+    // A slide that replaces one of this deck's keeps that slide's PowerPoint slide id; an inserted
+    // one gets a new id on save.
+    sl.file_id = replacing.and_then(|id| doc.slides.iter().find(|s| s.id == id)).and_then(|s| s.file_id);
     match replacing {
         Some(id) => sl.id = id,
         None => {

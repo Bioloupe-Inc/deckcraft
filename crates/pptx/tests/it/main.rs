@@ -32,3 +32,4 @@ mod transition_xml;
 mod trigger_steps;
 
 mod picture_backing;
+mod slide_ids;
